@@ -292,7 +292,7 @@ export const appRouter = router({
             },
             {
               role: "user",
-              content: `Analise esta frase morfologicamente:\n\n${input.text}\n\nRetorne um JSON com:\n1. Estrutura de palavras com suas classes e funções\n2. Classificação do verbo (transitivo direto, transitivo indireto, intransitivo)\n3. Identificação de objetos diretos e indiretos\n4. Regra D.E.C.A para preposições\n5. Diagrama em formato de árvore\n6. Exemplos de como identificar OD e OI`,
+              content: `Analise esta frase morfologicamente:\n\n${input.text}\n\nRetorne um JSON com:\n1. Estrutura de palavras com suas classes e funções\n2. Classificação do verbo (transitivo direto, transitivo indireto, intransitivo)\n3. Identificação de objetos diretos e indiretos\n4. Regra D.E.C.A para preposições\n5. Diagrama em formato de árvore\n6. Exemplos de como identificar OD e OI\n7. Análise sintática: identifique o SUJEITO, o PREDICADO, o PREDICATIVO DO SUJEITO (se houver), e todos os complementos verbais e nominais.`,
             },
           ],
           response_format: {
@@ -422,8 +422,18 @@ export const appRouter = router({
                     required: ["odExamples", "oiExamples"],
                     additionalProperties: false,
                   },
+                  syntax: {
+                    type: "object",
+                    properties: {
+                      subject: { type: "string" },
+                      predicate: { type: "string" },
+                      predicativeOfSubject: { type: "string" },
+                    },
+                    required: ["subject", "predicate"],
+                    additionalProperties: false,
+                  },
                 },
-                required: ["sentence", "words", "verbs", "objects", "decaRule", "diagram", "examples"],
+                required: ["sentence", "words", "verbs", "objects", "decaRule", "diagram", "examples", "syntax"],
                 additionalProperties: false,
               },
             },

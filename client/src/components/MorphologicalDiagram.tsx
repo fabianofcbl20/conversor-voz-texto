@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, GitBranch, Lightbulb } from "lucide-react";
 import { InteractiveMorphologyDisplay } from "./InteractiveMorphologyDisplay";
+import { MorphologyVisualization } from "./MorphologyVisualization";
 
 interface Word {
   word: string;
@@ -60,6 +61,11 @@ interface MorphologicalAnalysisData {
     odExamples: string[];
     oiExamples: string[];
   };
+  syntax?: {
+    subject?: string;
+    predicate?: string;
+    predicativeOfSubject?: string;
+  };
 }
 
 interface MorphologicalDiagramProps {
@@ -75,6 +81,21 @@ const verbClassificationColors: Record<string, string> = {
 export function MorphologicalDiagram({ data }: MorphologicalDiagramProps) {
   return (
     <div className="space-y-6">
+      {/* Visualização Morfológica com Palavras Coloridas */}
+      {data.words && data.words.length > 0 && (
+        <MorphologyVisualization
+          sentence={data.sentence}
+          words={data.words}
+          syntax={{
+            subject: data.syntax?.subject,
+            predicate: data.syntax?.predicate,
+            predicativeOfSubject: data.syntax?.predicativeOfSubject,
+            directObject: data.objects?.directObjects?.[0]?.object,
+            indirectObject: data.objects?.indirectObjects?.[0]?.object,
+          }}
+        />
+      )}
+
       {/* Visualização Interativa Completa */}
       {data.words && data.words.length > 0 && (
         <InteractiveMorphologyDisplay
