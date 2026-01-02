@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, GitBranch, Lightbulb } from "lucide-react";
+import { InteractiveMorphologyDisplay } from "./InteractiveMorphologyDisplay";
 
 interface Word {
   word: string;
@@ -74,6 +75,18 @@ const verbClassificationColors: Record<string, string> = {
 export function MorphologicalDiagram({ data }: MorphologicalDiagramProps) {
   return (
     <div className="space-y-6">
+      {/* Visualização Interativa Completa */}
+      {data.words && data.words.length > 0 && (
+        <InteractiveMorphologyDisplay
+          sentence={data.sentence}
+          words={data.words}
+          directObjects={data.objects?.directObjects || []}
+          indirectObjects={data.objects?.indirectObjects || []}
+          decaRule={data.decaRule}
+          examples={data.examples}
+        />
+      )}
+
       {/* Estrutura da Frase */}
       <Card>
         <CardHeader>

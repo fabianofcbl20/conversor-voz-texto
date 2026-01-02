@@ -74,4 +74,16 @@
 - [x] Implementar regra D.E.C.A para preposições
 - [x] Adicionar exemplos práticos de objetos diretos e indiretos
 - [x] Testar análise morfológica avançada
-- [ ] Criar checkpoint final com análise morfológica
+- [x] Criar checkpoint final com análise morfológica
+
+
+## Visualização Gráfica da Análise Morfológica (Nova Funcionalidade)
+- [x] Criar componente de árvore sintática com ligações visuais
+- [x] Implementar diagrama em árvore mostrando estrutura das frases
+- [x] Adicionar cores para cada classe gramatical nas palavras
+- [x] Criar visualização de objetos diretos e indiretos com setas
+- [x] Implementar ligações visuais entre palavras e suas funções
+- [x] Adicionar legendas de cores interativas
+- [x] Criar diagrama de regra D.E.C.A visual
+- [x] Testar visualização gráfica completa
+- [ ] Criar checkpoint final com visualização gráfica
