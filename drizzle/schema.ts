@@ -25,4 +25,21 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Transcriptions table - stores all voice-to-text conversions
+ */
+export const transcriptions = mysqlTable("transcriptions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  audioUrl: text("audioUrl"),
+  audioFileKey: text("audioFileKey"),
+  originalText: text("originalText").notNull(),
+  correctedText: text("correctedText").notNull(),
+  templateType: mysqlEnum("templateType", ["academico", "juridico", "corporativo", "jornalistico", "geral"]).default("geral").notNull(),
+  language: varchar("language", { length: 10 }).default("pt-BR").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Transcription = typeof transcriptions.$inferSelect;
+export type InsertTranscription = typeof transcriptions.$inferInsert;
