@@ -12,12 +12,14 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { DiffViewer } from "@/components/DiffViewer";
+import { GrammarAnalysis } from "@/components/GrammarAnalysis";
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
   const [originalText, setOriginalText] = useState("");
   const [correctedText, setCorrectedText] = useState("");
   const [templateType, setTemplateType] = useState<"academico" | "juridico" | "corporativo" | "jornalistico" | "geral">("geral");
+  const [grammarAnalysis, setGrammarAnalysis] = useState<any>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string>("");
@@ -30,6 +32,7 @@ export default function Home() {
 
   const transcribeMutation = trpc.transcription.transcribe.useMutation();
   const correctMutation = trpc.transcription.correct.useMutation();
+  const analyzeMutation = trpc.transcription.analyze.useMutation();
   const exportTxtMutation = trpc.transcription.exportTxt.useMutation();
   const exportPdfMutation = trpc.transcription.exportPdf.useMutation();
   const exportDocxMutation = trpc.transcription.exportDocx.useMutation();
@@ -151,16 +154,17 @@ export default function Home() {
 
     setIsProcessing(true);
     try {
-      const result = await correctMutation.mutateAsync({
+      const result = await analyzeMutation.mutateAsync({
         text: originalText,
         templateType,
       });
 
       setCorrectedText(result.correctedText);
-      toast.success("Texto corrigido!");
+      setGrammarAnalysis(result);
+      toast.success("Texto analisado!");
       refetchHistory();
     } catch (error: any) {
-      toast.error(error.message || "Erro ao corrigir texto");
+      toast.error(error.message || "Erro ao analisar texto");
       console.error(error);
     } finally {
       setIsProcessing(false);
@@ -220,6 +224,7 @@ export default function Home() {
   const clearAll = () => {
     setOriginalText("");
     setCorrectedText("");
+    setGrammarAnalysis(null);
     setAudioBlob(null);
     setAudioUrl("");
     setUploadedFile(null);
@@ -317,13 +322,13 @@ export default function Home() {
                               </p>
                             </div>
                             <div className="flex gap-1">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => loadTranscription(item)}
-                              >
-                                Carregar
-                              </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => loadTranscription(item)}
+                  >
+                    Carregar
+                  </Button>
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -481,8 +486,20 @@ export default function Home() {
             </CardContent>
           </Card>
 
+          {/* Análise Gramatical */}
+          {grammarAnalysis && (
+            <GrammarAnalysis
+              originalText={grammarAnalysis.originalText}
+              correctedText={grammarAnalysis.correctedText}
+              errors={grammarAnalysis.errors}
+              morphology={grammarAnalysis.morphology}
+              syntax={grammarAnalysis.syntax}
+              statistics={grammarAnalysis.statistics}
+            />
+          )}
+
           {/* Diff Viewer */}
-          {originalText && correctedText && (
+          {originalText && correctedText && !grammarAnalysis && (
             <DiffViewer originalText={originalText} correctedText={correctedText} />
           )}
 
@@ -503,16 +520,16 @@ export default function Home() {
                   className="min-h-[300px] font-mono text-sm"
                 />
                 <div className="flex gap-2">
-                  <Button onClick={correctText} disabled={isProcessing} className="flex-1">
-                    {isProcessing ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Corrigindo...
-                      </>
-                    ) : (
-                      "Corrigir Texto"
-                    )}
-                  </Button>
+                <Button onClick={correctText} disabled={isProcessing} className="flex-1">
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Analisando...
+                    </>
+                  ) : (
+                    "Analisar Texto"
+                  )}
+                </Button>
                   <Button onClick={() => speakText(originalText)} variant="outline" size="icon">
                     <Volume2 className="h-4 w-4" />
                   </Button>
@@ -537,15 +554,15 @@ export default function Home() {
                 <div className="flex gap-2">
                   <Button onClick={() => handleExport("txt")} variant="outline" size="sm" disabled={!correctedText}>
                     <Download className="h-4 w-4 mr-2" />
-                    TXT
+                    Baixar TXT
                   </Button>
                   <Button onClick={() => handleExport("pdf")} variant="outline" size="sm" disabled={!correctedText}>
                     <Download className="h-4 w-4 mr-2" />
-                    PDF
+                    Baixar PDF
                   </Button>
                   <Button onClick={() => handleExport("docx")} variant="outline" size="sm" disabled={!correctedText}>
                     <Download className="h-4 w-4 mr-2" />
-                    DOCX
+                    Baixar DOCX
                   </Button>
                   <Button onClick={() => speakText(correctedText)} variant="outline" size="icon" disabled={!correctedText}>
                     <Volume2 className="h-4 w-4" />

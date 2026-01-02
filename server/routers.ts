@@ -94,7 +94,191 @@ export const appRouter = router({
         };
       }),
 
-    // Corrigir texto diretamente (sem áudio)
+    // Analisar texto com análise morfossintática completa
+    analyze: protectedProcedure
+      .input(z.object({
+        text: z.string(),
+        templateType: z.enum(["academico", "juridico", "corporativo", "jornalistico", "geral"]).default("geral"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const templatePrompts = {
+          academico: "Você é um professor de português especializado em revisão acadêmica.",
+          juridico: "Você é um professor de português especializado em linguagem jurídica.",
+          corporativo: "Você é um professor de português especializado em comunicação empresarial.",
+          jornalistico: "Você é um professor de português especializado em redação jornalística.",
+          geral: "Você é um professor de português especializado em gramática e redação.",
+        };
+
+        const analysisResponse = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `${templatePrompts[input.templateType]} Analise o texto seguinte e retorne um JSON com a seguinte estrutura:
+{
+  "correctedText": "texto corrigido com norma culta PT-BR",
+  "errors": [
+    {
+      "original": "texto com erro",
+      "corrected": "texto corrigido",
+      "type": "ortografia|pontuação|gramática|concordância|regência",
+      "explanation": "explicação didática do erro",
+      "position": { "start": 0, "end": 10 }
+    }
+  ],
+  "morphology": [
+    {
+      "word": "palavra",
+      "class": "substantivo|verbo|artigo|preposição|advérbio|adjetivo|pronome|conjunção|numeral|interjeicão",
+      "subclass": "detalhamento da classe",
+      "position": { "start": 0, "end": 7 }
+    }
+  ],
+  "syntax": [
+    {
+      "text": "parte da oração",
+      "function": "sujeito|predicado|objeto-direto|objeto-indireto|complemento-nominal|adjunto-adverbial|adjunto-adnominal|predicativo|aposto|vocativo",
+      "explanation": "explicação da função sintática",
+      "position": { "start": 0, "end": 20 }
+    }
+  ],
+  "statistics": {
+    "totalErrors": 0,
+    "errorsByType": { "ortografia": 0, "pontuação": 0, "gramática": 0 }
+  }
+}`,
+            },
+            {
+              role: "user",
+              content: `Analise este texto:\n\n${input.text}`,
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "grammar_analysis",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  correctedText: { type: "string" },
+                  errors: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        original: { type: "string" },
+                        corrected: { type: "string" },
+                        type: { type: "string" },
+                        explanation: { type: "string" },
+                        position: {
+                          type: "object",
+                          properties: {
+                            start: { type: "number" },
+                            end: { type: "number" },
+                          },
+                          required: ["start", "end"],
+                          additionalProperties: false,
+                        },
+                      },
+                      required: ["original", "corrected", "type", "explanation", "position"],
+                      additionalProperties: false,
+                    },
+                  },
+                  morphology: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        word: { type: "string" },
+                        class: { type: "string" },
+                        subclass: { type: "string" },
+                        position: {
+                          type: "object",
+                          properties: {
+                            start: { type: "number" },
+                            end: { type: "number" },
+                          },
+                          required: ["start", "end"],
+                          additionalProperties: false,
+                        },
+                      },
+                      required: ["word", "class", "subclass", "position"],
+                      additionalProperties: false,
+                    },
+                  },
+                  syntax: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        text: { type: "string" },
+                        function: { type: "string" },
+                        explanation: { type: "string" },
+                        position: {
+                          type: "object",
+                          properties: {
+                            start: { type: "number" },
+                            end: { type: "number" },
+                          },
+                          required: ["start", "end"],
+                          additionalProperties: false,
+                        },
+                      },
+                      required: ["text", "function", "explanation", "position"],
+                      additionalProperties: false,
+                    },
+                  },
+                  statistics: {
+                    type: "object",
+                    properties: {
+                      totalErrors: { type: "number" },
+                      errorsByType: {
+                        type: "object",
+                        properties: {
+                          ortografia: { type: "number" },
+                          pontuacao: { type: "number" },
+                          gramatica: { type: "number" },
+                          concordancia: { type: "number" },
+                          regencia: { type: "number" },
+                        },
+                        required: ["ortografia", "pontuacao", "gramatica", "concordancia", "regencia"],
+                        additionalProperties: false,
+                      },
+                    },
+                    required: ["totalErrors", "errorsByType"],
+                    additionalProperties: false,
+                  },
+                },
+                required: ["correctedText", "errors", "morphology", "syntax", "statistics"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+
+        const messageContent = analysisResponse.choices[0]?.message?.content;
+        const analysis = typeof messageContent === 'string' ? JSON.parse(messageContent) : null;
+
+        if (!analysis) {
+          throw new Error("Falha na análise do texto");
+        }
+
+        // Salvar no banco de dados
+        await createTranscription({
+          userId: ctx.user.id,
+          originalText: input.text,
+          correctedText: analysis.correctedText,
+          templateType: input.templateType,
+          language: "pt-BR",
+        });
+
+        return {
+          originalText: input.text,
+          ...analysis,
+        };
+      }),
+
+    // Corrigir texto diretamente (sem áudio) - versão simples
     correct: protectedProcedure
       .input(z.object({
         text: z.string(),
