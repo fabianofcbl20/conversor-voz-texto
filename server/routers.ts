@@ -278,6 +278,168 @@ export const appRouter = router({
         };
       }),
 
+    // Análise morfológica avançada com diagramas
+    analyzeMorphology: protectedProcedure
+      .input(z.object({
+        text: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const morphologyResponse = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `Você é um professor de português especializado em análise morfológica e sintática. Analise a seguinte frase e retorne um JSON com a estrutura completa, classificação de verbos e objetos.`,
+            },
+            {
+              role: "user",
+              content: `Analise esta frase morfologicamente:\n\n${input.text}\n\nRetorne um JSON com:\n1. Estrutura de palavras com suas classes e funções\n2. Classificação do verbo (transitivo direto, transitivo indireto, intransitivo)\n3. Identificação de objetos diretos e indiretos\n4. Regra D.E.C.A para preposições\n5. Diagrama em formato de árvore\n6. Exemplos de como identificar OD e OI`,
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "morphological_analysis",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  sentence: { type: "string" },
+                  words: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        word: { type: "string" },
+                        class: { type: "string" },
+                        function: { type: "string" },
+                        position: { type: "number" },
+                      },
+                      required: ["word", "class", "function", "position"],
+                      additionalProperties: false,
+                    },
+                  },
+                  verbs: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        verb: { type: "string" },
+                        classification: { type: "string" },
+                        explanation: { type: "string" },
+                      },
+                      required: ["verb", "classification", "explanation"],
+                      additionalProperties: false,
+                    },
+                  },
+                  objects: {
+                    type: "object",
+                    properties: {
+                      directObjects: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            object: { type: "string" },
+                            verb: { type: "string" },
+                            explanation: { type: "string" },
+                          },
+                          required: ["object", "verb", "explanation"],
+                          additionalProperties: false,
+                        },
+                      },
+                      indirectObjects: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            object: { type: "string" },
+                            preposition: { type: "string" },
+                            verb: { type: "string" },
+                            explanation: { type: "string" },
+                          },
+                          required: ["object", "preposition", "verb", "explanation"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["directObjects", "indirectObjects"],
+                    additionalProperties: false,
+                  },
+                  decaRule: {
+                    type: "object",
+                    properties: {
+                      explanation: { type: "string" },
+                      prepositions: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            preposition: { type: "string" },
+                            category: { type: "string" },
+                            example: { type: "string" },
+                          },
+                          required: ["preposition", "category", "example"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["explanation", "prepositions"],
+                    additionalProperties: false,
+                  },
+                  diagram: {
+                    type: "object",
+                    properties: {
+                      structure: { type: "string" },
+                      connections: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            from: { type: "string" },
+                            to: { type: "string" },
+                            relationship: { type: "string" },
+                          },
+                          required: ["from", "to", "relationship"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["structure", "connections"],
+                    additionalProperties: false,
+                  },
+                  examples: {
+                    type: "object",
+                    properties: {
+                      odExamples: {
+                        type: "array",
+                        items: { type: "string" },
+                      },
+                      oiExamples: {
+                        type: "array",
+                        items: { type: "string" },
+                      },
+                    },
+                    required: ["odExamples", "oiExamples"],
+                    additionalProperties: false,
+                  },
+                },
+                required: ["sentence", "words", "verbs", "objects", "decaRule", "diagram", "examples"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+
+        const messageContent = morphologyResponse.choices[0]?.message?.content;
+        const analysis = typeof messageContent === 'string' ? JSON.parse(messageContent) : null;
+
+        if (!analysis) {
+          throw new Error("Falha na análise morfológica");
+        }
+
+        return analysis;
+      }),
+
     // Corrigir texto diretamente (sem áudio) - versão simples
     correct: protectedProcedure
       .input(z.object({

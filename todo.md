@@ -61,4 +61,17 @@
 ## Finalização Pedagógica
 - [x] Testar análise gramatical completa
 - [x] Verificar visualização interativa
-- [ ] Criar checkpoint da versão pedagógica
+- [x] Criar checkpoint da versão pedagógica
+
+
+## Análise Morfológica Avançada (Nova Funcionalidade)
+- [x] Criar endpoint para análise morfológica detalhada de frases
+- [x] Implementar classificação de verbos (transitivo direto, transitivo indireto, intransitivo)
+- [x] Identificar e classificar objetos diretos e indiretos
+- [x] Gerar estrutura de diagrama morfológico
+- [x] Criar componente visual de diagrama com ligações entre palavras
+- [x] Adicionar aba "Análise Morfológica" na interface
+- [x] Implementar regra D.E.C.A para preposições
+- [x] Adicionar exemplos práticos de objetos diretos e indiretos
+- [x] Testar análise morfológica avançada
+- [ ] Criar checkpoint final com análise morfológica

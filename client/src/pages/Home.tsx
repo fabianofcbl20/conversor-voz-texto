@@ -1,4 +1,3 @@
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -6,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Mic, Upload, Download, Volume2, History, Trash2 } from "lucide-react";
 import { getLoginUrl } from "@/const";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { DiffViewer } from "@/components/DiffViewer";
 import { GrammarAnalysis } from "@/components/GrammarAnalysis";
+import { MorphologicalDiagram } from "@/components/MorphologicalDiagram";
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -20,6 +21,7 @@ export default function Home() {
   const [correctedText, setCorrectedText] = useState("");
   const [templateType, setTemplateType] = useState<"academico" | "juridico" | "corporativo" | "jornalistico" | "geral">("geral");
   const [grammarAnalysis, setGrammarAnalysis] = useState<any>(null);
+  const [morphologicalAnalysis, setMorphologicalAnalysis] = useState<any>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string>("");
@@ -33,6 +35,7 @@ export default function Home() {
   const transcribeMutation = trpc.transcription.transcribe.useMutation();
   const correctMutation = trpc.transcription.correct.useMutation();
   const analyzeMutation = trpc.transcription.analyze.useMutation();
+  const analyzeMorphologyMutation = trpc.transcription.analyzeMorphology.useMutation();
   const exportTxtMutation = trpc.transcription.exportTxt.useMutation();
   const exportPdfMutation = trpc.transcription.exportPdf.useMutation();
   const exportDocxMutation = trpc.transcription.exportDocx.useMutation();
@@ -221,10 +224,33 @@ export default function Home() {
     }
   };
 
+  const analyzeMorphology = async () => {
+    if (!originalText.trim()) {
+      toast.error("Digite um texto para analisar");
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const result = await analyzeMorphologyMutation.mutateAsync({
+        text: originalText,
+      });
+
+      setMorphologicalAnalysis(result);
+      toast.success("Análise morfológica concluída!");
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao analisar morfologia");
+      console.error(error);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const clearAll = () => {
     setOriginalText("");
     setCorrectedText("");
     setGrammarAnalysis(null);
+    setMorphologicalAnalysis(null);
     setAudioBlob(null);
     setAudioUrl("");
     setUploadedFile(null);
@@ -486,8 +512,24 @@ export default function Home() {
             </CardContent>
           </Card>
 
+          {/* Análise Morfológica Avançada */}
+          {morphologicalAnalysis && (
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => setMorphologicalAnalysis(null)}
+                  variant="outline"
+                  size="sm"
+                >
+                  Fechar Análise Morfológica
+                </Button>
+              </div>
+              <MorphologicalDiagram data={morphologicalAnalysis} />
+            </div>
+          )}
+
           {/* Análise Gramatical */}
-          {grammarAnalysis && (
+          {grammarAnalysis && !morphologicalAnalysis && (
             <GrammarAnalysis
               originalText={grammarAnalysis.originalText}
               correctedText={grammarAnalysis.correctedText}
@@ -498,8 +540,31 @@ export default function Home() {
             />
           )}
 
+          {/* Botão de Análise Morfológica */}
+          {originalText && !morphologicalAnalysis && !grammarAnalysis && (
+            <Card>
+              <CardContent className="pt-6">
+                <Button
+                  onClick={analyzeMorphology}
+                  disabled={isProcessing}
+                  className="w-full"
+                  variant="secondary"
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Analisando Morfologia...
+                    </>
+                  ) : (
+                    "Analisar Estrutura Morfológica da Frase"
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Diff Viewer */}
-          {originalText && correctedText && !grammarAnalysis && (
+          {originalText && correctedText && !grammarAnalysis && !morphologicalAnalysis && (
             <DiffViewer originalText={originalText} correctedText={correctedText} />
           )}
 
